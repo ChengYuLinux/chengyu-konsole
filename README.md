@@ -1,3 +1,7 @@
+# Chengyu Terminal
+
+澄屿终端 · ChengYuLinux maintains this fork of [KDE konsole](https://github.com/KDE/konsole) from upstream tag `v26.08.3`. See the repository license files and upstream documentation below.
+
 # Konsole - KDE's Terminal Emulator
 
 Konsole is a terminal program for KDE.

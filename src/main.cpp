@@ -186,7 +186,7 @@ int main(int argc, char *argv[])
     KLocalizedString::setApplicationDomain("konsole");
 
     KAboutData about(QStringLiteral("konsole"),
-                     i18nc("@title", "Konsole"),
+                     i18nc("@title", "Chengyu Terminal"),
                      QStringLiteral(KONSOLE_VERSION),
                      i18nc("@title", "Terminal emulator"),
                      KAboutLicense::GPL_V2,

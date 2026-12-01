@@ -6154,3 +6154,8 @@ msgstr "%1：%2"
 #~ msgctxt "@action:button"
 #~ msgid "Confirm &paste"
 #~ msgstr "確認貼上(&P)"
+
+#: src/main.cpp
+msgctxt "@title"
+msgid "Chengyu Terminal"
+msgstr "澄嶼終端機"

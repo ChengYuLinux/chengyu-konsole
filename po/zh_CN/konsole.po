@@ -6005,3 +6005,8 @@ msgctxt ""
 "name"
 msgid "%1: %2"
 msgstr "%1：%2"
+
+#: src/main.cpp
+msgctxt "@title"
+msgid "Chengyu Terminal"
+msgstr "澄屿终端"
