@@ -59,6 +59,7 @@ TerminalPainter::TerminalPainter(TerminalDisplay *parent)
     : QObject(parent)
     , m_parentDisplay(parent)
 {
+    qApp->setProperty("_chengyuNativeOpaqueTerminal", true);
     qRegisterAnimationInterpolator<QPolygonF>(interpolatePolygonF);
     m_cursorAnim = new QVariantAnimation(this);
     m_cursorAnim->setDuration(200);
@@ -620,7 +621,17 @@ QRegion TerminalPainter::highlightScrolledLinesRegion(TerminalScrollBar *scrollB
 
 void TerminalPainter::drawBackground(QPainter &painter, const QRect &rect, const QColor &backgroundColor, bool useOpacitySetting)
 {
+    drawBackgroundImpl(painter, rect, backgroundColor, useOpacitySetting, false);
+}
+
+void TerminalPainter::drawScreenBackground(QPainter &painter, const QRect &rect, const QColor &backgroundColor, bool useOpacitySetting)
+{
     const bool forceOpaque = useOpacitySetting && qApp->property("_chengyuForceOpaqueTerminal").toBool();
+    drawBackgroundImpl(painter, rect, backgroundColor, useOpacitySetting, forceOpaque);
+}
+
+void TerminalPainter::drawBackgroundImpl(QPainter &painter, const QRect &rect, const QColor &backgroundColor, bool useOpacitySetting, bool forceOpaque)
+{
     const bool useOpacity = useOpacitySetting && !forceOpaque;
     QColor fillColor(backgroundColor);
     if (forceOpaque) {
@@ -850,7 +861,7 @@ void TerminalPainter::drawInputMethodPreeditString(QPainter &painter, const QRec
     const QColor foreground = m_parentDisplay->terminalColor()->colorTable()[DEFAULT_FORE_COLOR];
     const Character style = image[m_parentDisplay->loc(cursorPos.x(), cursorPos.y())];
 
-    drawBackground(painter, rect, background, true);
+    drawScreenBackground(painter, rect, background, true);
     drawCursor(painter, rect, foreground, background, characterColor);
     drawCharacters(painter, rect, inputMethodData.preeditString, style, characterColor, LineProperty());
 
