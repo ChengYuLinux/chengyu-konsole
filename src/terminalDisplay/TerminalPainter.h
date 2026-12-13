@@ -71,6 +71,7 @@ public Q_SLOTS:
     // the display's transparency (set with setOpacity()), otherwise the background
     // will be drawn fully opaque
     void drawBackground(QPainter &painter, const QRect &rect, const QColor &backgroundColor, bool useOpacitySetting);
+    void drawScreenBackground(QPainter &painter, const QRect &rect, const QColor &backgroundColor, bool useOpacitySetting);
 
     // draws the characters or line graphics in a text fragment
     void drawCharacters(QPainter &painter,
@@ -84,6 +85,8 @@ public Q_SLOTS:
     void drawInputMethodPreeditString(QPainter &painter, const QRect &rect, TerminalDisplay::InputMethodData &inputMethodData, Character *image);
 
 private:
+    void drawBackgroundImpl(QPainter &painter, const QRect &rect, const QColor &backgroundColor, bool useOpacitySetting, bool forceOpaque);
+
     // draws a string of line graphics
     void drawLineCharString(TerminalDisplay *display, QPainter &painter, int x, int y, const QString &str, const Character attributes);
 

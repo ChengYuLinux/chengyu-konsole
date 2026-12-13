@@ -176,6 +176,10 @@ int main(int argc, char *argv[])
 #endif
 #endif
 
+    if (qEnvironmentVariableIntValue("CHENGYU_SESSION") == 1) {
+        QApplication::setStyle(QStringLiteral("ChengyuTerminal"));
+    }
+
     // fix the alt key, ensure we keep the current selected style as base
     app->setStyle(new MenuStyle(app->style()->name()));
 

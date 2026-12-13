@@ -746,7 +746,7 @@ void TerminalDisplay::paintEvent(QPaintEvent *pe)
         // Many apps that use a konsole part such as kate or dolphin don't for performance reasons.
         // This will result in repaint glitches iin wayland due to missing damage information
         const bool useOpacity = window() && window()->testAttribute(Qt::WA_TranslucentBackground);
-        _terminalPainter->drawBackground(paint, rect, _terminalColor->backgroundColor(), useOpacity);
+        _terminalPainter->drawScreenBackground(paint, rect, _terminalColor->backgroundColor(), useOpacity);
     }
 
     if (_displayVerticalLine) {

@@ -19,6 +19,7 @@
 #include "TerminalScrollBar.h"
 
 // Qt
+#include <QApplication>
 #include <QChar>
 #include <QColor>
 #include <QDebug>
@@ -58,6 +59,7 @@ TerminalPainter::TerminalPainter(TerminalDisplay *parent)
     : QObject(parent)
     , m_parentDisplay(parent)
 {
+    qApp->setProperty("_chengyuNativeOpaqueTerminal", true);
     qRegisterAnimationInterpolator<QPolygonF>(interpolatePolygonF);
     m_cursorAnim = new QVariantAnimation(this);
     m_cursorAnim->setDuration(200);
@@ -619,24 +621,42 @@ QRegion TerminalPainter::highlightScrolledLinesRegion(TerminalScrollBar *scrollB
 
 void TerminalPainter::drawBackground(QPainter &painter, const QRect &rect, const QColor &backgroundColor, bool useOpacitySetting)
 {
+    drawBackgroundImpl(painter, rect, backgroundColor, useOpacitySetting, false);
+}
+
+void TerminalPainter::drawScreenBackground(QPainter &painter, const QRect &rect, const QColor &backgroundColor, bool useOpacitySetting)
+{
+    const bool forceOpaque = useOpacitySetting && qApp->property("_chengyuForceOpaqueTerminal").toBool();
+    drawBackgroundImpl(painter, rect, backgroundColor, useOpacitySetting, forceOpaque);
+}
+
+void TerminalPainter::drawBackgroundImpl(QPainter &painter, const QRect &rect, const QColor &backgroundColor, bool useOpacitySetting, bool forceOpaque)
+{
+    const bool useOpacity = useOpacitySetting && !forceOpaque;
+    QColor fillColor(backgroundColor);
+    if (forceOpaque) {
+        fillColor.setAlpha(255);
+    }
+
     if (!m_parentDisplay->wallpaper()->isNull()
-        && m_parentDisplay->wallpaper()->draw(painter, rect, useOpacitySetting ? m_parentDisplay->terminalColor()->opacity() : 1.0, backgroundColor)) {
-    } else if (qAlpha(m_parentDisplay->terminalColor()->blendColor()) < 0xff && useOpacitySetting) {
+        && m_parentDisplay->wallpaper()->draw(painter, rect, useOpacity ? m_parentDisplay->terminalColor()->opacity() : 1.0, fillColor)) {
+        return;
+    }
+    if (useOpacity && qAlpha(m_parentDisplay->terminalColor()->blendColor()) < 0xff) {
 #if defined(Q_OS_MACOS)
         // TODO: On MacOS, using CompositionMode doesn't work. Altering the
         //       transparency in the color scheme alters the brightness.
-        painter.fillRect(rect, backgroundColor);
+        painter.fillRect(rect, fillColor);
 #else
-        QColor color(backgroundColor);
-        color.setAlpha(qAlpha(m_parentDisplay->terminalColor()->blendColor()));
+        fillColor.setAlpha(qAlpha(m_parentDisplay->terminalColor()->blendColor()));
 
         const QPainter::CompositionMode originalMode = painter.compositionMode();
         painter.setCompositionMode(QPainter::CompositionMode_Source);
-        painter.fillRect(rect, color);
+        painter.fillRect(rect, fillColor);
         painter.setCompositionMode(originalMode);
 #endif
     } else {
-        painter.fillRect(rect, backgroundColor);
+        painter.fillRect(rect, fillColor);
     }
 }
 
@@ -841,7 +861,7 @@ void TerminalPainter::drawInputMethodPreeditString(QPainter &painter, const QRec
     const QColor foreground = m_parentDisplay->terminalColor()->colorTable()[DEFAULT_FORE_COLOR];
     const Character style = image[m_parentDisplay->loc(cursorPos.x(), cursorPos.y())];
 
-    drawBackground(painter, rect, background, true);
+    drawScreenBackground(painter, rect, background, true);
     drawCursor(painter, rect, foreground, background, characterColor);
     drawCharacters(painter, rect, inputMethodData.preeditString, style, characterColor, LineProperty());
 
