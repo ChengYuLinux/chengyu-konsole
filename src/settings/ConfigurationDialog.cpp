@@ -28,6 +28,11 @@ using namespace Konsole;
 ConfigurationDialog::ConfigurationDialog(QWidget *parent, KCoreConfigSkeleton *config)
     : KPageDialog(parent)
 {
+    if (qEnvironmentVariableIntValue("CHENGYU_SESSION") == 1) {
+        // Request an alpha buffer before the first native settings page is created.
+        setAttribute(Qt::WA_TranslucentBackground);
+        setAttribute(Qt::WA_StyledBackground);
+    }
     setWindowTitle(i18nc("@title:window", "Configure"));
     // Setting this after modifying buttonBox results in initial focus set to buttonBox.
     setFaceType(KPageDialog::List);

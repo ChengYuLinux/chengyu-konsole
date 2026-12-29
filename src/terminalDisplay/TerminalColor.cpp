@@ -14,6 +14,7 @@
 
 // Qt
 #include <QApplication>
+#include <QDynamicPropertyChangeEvent>
 #include <QPalette>
 #include <QTimer>
 
@@ -23,6 +24,9 @@ TerminalColor::TerminalColor(QObject *parent)
     : QObject(parent)
 {
     setColorTable(ColorScheme::defaultTable);
+    if (qEnvironmentVariableIntValue("CHENGYU_SESSION") == 1) {
+        qApp->installEventFilter(this);
+    }
 }
 
 void TerminalColor::applyProfile(const Profile::Ptr &profile, const std::shared_ptr<const ColorScheme> &colorScheme, uint sessionId)
@@ -36,6 +40,36 @@ void TerminalColor::applyProfile(const Profile::Ptr &profile, const std::shared_
     m_cursorTextColor = profile->useCustomCursorColor() ? profile->customCursorTextColor() : QColor();
     m_defaultForeColor = colorScheme->foregroundColor();
     m_defaultBackColor = colorScheme->backgroundColor();
+    m_profileForeground = m_defaultForeColor;
+    m_profileBackground = m_defaultBackColor;
+    m_profileOpacity = colorScheme->opacity();
+    if (!qApp->property("_chengyuTerminalColors").toMap().isEmpty()) {
+        refreshDesktopColors();
+    }
+}
+
+bool TerminalColor::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == qApp && event->type() == QEvent::DynamicPropertyChange
+        && static_cast<QDynamicPropertyChangeEvent *>(event)->propertyName() == "_chengyuTerminalColors") {
+        refreshDesktopColors();
+    }
+    return false;
+}
+
+void TerminalColor::refreshDesktopColors()
+{
+    if (!m_profileBackground.isValid()) {
+        return;
+    }
+    const auto colors = qApp->property("_chengyuTerminalColors").toMap();
+    const auto background = colors.value(QStringLiteral("background"), m_profileBackground).value<QColor>();
+    m_defaultBackColor = background;
+    m_defaultBackColor.setAlpha(255);
+    m_defaultForeColor = colors.value(QStringLiteral("foreground"), m_profileForeground).value<QColor>();
+    m_colorTable[DEFAULT_BACK_COLOR] = m_defaultBackColor;
+    m_colorTable[DEFAULT_FORE_COLOR] = m_defaultForeColor;
+    setOpacity(colors.isEmpty() ? m_profileOpacity : background.alphaF());
 }
 
 QColor TerminalColor::backgroundColor() const

@@ -28,6 +28,7 @@ class KONSOLEPRIVATE_EXPORT TerminalColor : public QObject
     Q_OBJECT
 public:
     explicit TerminalColor(QObject *parent);
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
     void applyProfile(const Profile::Ptr &profile, const std::shared_ptr<const ColorScheme> &colorScheme, uint sessionId);
 
@@ -68,6 +69,10 @@ private Q_SLOTS:
     void swapFGBGColors();
 
 private:
+    void refreshDesktopColors();
+    QColor m_profileForeground;
+    QColor m_profileBackground;
+    qreal m_profileOpacity = 1;
     qreal m_opacity = 1;
     QRgb m_blendColor = qRgba(0, 0, 0, 0xff);
 
