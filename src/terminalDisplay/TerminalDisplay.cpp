@@ -3311,12 +3311,16 @@ IncrementalSearchBar *TerminalDisplay::searchBar() const
     return _searchBar;
 }
 
-void TerminalDisplay::applyProfile(const Profile::Ptr &profile)
+void TerminalDisplay::applyColorScheme(const Profile::Ptr &profile)
 {
-    // load color scheme
     _colorScheme = ViewManager::colorSchemeForProfile(profile);
     _terminalColor->applyProfile(profile, _colorScheme, sessionController()->session()->sessionId());
     setWallpaper(_colorScheme->wallpaper());
+}
+
+void TerminalDisplay::applyProfile(const Profile::Ptr &profile)
+{
+    applyColorScheme(profile);
 
     // load font
     _terminalFont->applyProfile(profile);

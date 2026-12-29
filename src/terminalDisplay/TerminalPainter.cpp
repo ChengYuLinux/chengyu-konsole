@@ -626,7 +626,8 @@ void TerminalPainter::drawBackground(QPainter &painter, const QRect &rect, const
 
 void TerminalPainter::drawScreenBackground(QPainter &painter, const QRect &rect, const QColor &backgroundColor, bool useOpacitySetting)
 {
-    const bool forceOpaque = useOpacitySetting && qApp->property("_chengyuForceOpaqueTerminal").toBool();
+    const bool forceOpaque =
+        useOpacitySetting && m_parentDisplay->terminalColor()->usesChengyuScheme() && qApp->property("_chengyuForceOpaqueTerminal").toBool();
     drawBackgroundImpl(painter, rect, backgroundColor, useOpacitySetting, forceOpaque);
 }
 

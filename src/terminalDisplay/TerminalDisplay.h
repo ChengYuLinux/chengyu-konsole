@@ -93,6 +93,7 @@ public:
     void hideDragTarget();
 
     void applyProfile(const QExplicitlySharedDataPointer<Profile> &profile);
+    void applyColorScheme(const QExplicitlySharedDataPointer<Profile> &profile);
 
     /** Sets the opacity of the terminal display. */
     void setOpacity(qreal opacity);
