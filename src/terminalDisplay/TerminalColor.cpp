@@ -29,8 +29,20 @@ TerminalColor::TerminalColor(QObject *parent)
     }
 }
 
+bool TerminalColor::isChengyuScheme(QStringView scheme)
+{
+    return scheme == u"ChengyuGlass" || scheme == u"chengyu-light" || scheme == u"chengyu-dark" || scheme == u"chengyu-light-glass"
+        || scheme == u"chengyu-dark-glass";
+}
+
+bool TerminalColor::usesChengyuScheme() const
+{
+    return m_chengyuScheme;
+}
+
 void TerminalColor::applyProfile(const Profile::Ptr &profile, const std::shared_ptr<const ColorScheme> &colorScheme, uint sessionId)
 {
+    m_chengyuScheme = qEnvironmentVariableIntValue("CHENGYU_SESSION") == 1 && isChengyuScheme(profile->colorScheme());
     QColor table[TABLE_COLORS];
     colorScheme->getColorTable(table, sessionId);
     setColorTable(table);
@@ -43,7 +55,7 @@ void TerminalColor::applyProfile(const Profile::Ptr &profile, const std::shared_
     m_profileForeground = m_defaultForeColor;
     m_profileBackground = m_defaultBackColor;
     m_profileOpacity = colorScheme->opacity();
-    if (!qApp->property("_chengyuTerminalColors").toMap().isEmpty()) {
+    if (m_chengyuScheme && !qApp->property("_chengyuTerminalColors").toMap().isEmpty()) {
         refreshDesktopColors();
     }
 }
@@ -59,7 +71,7 @@ bool TerminalColor::eventFilter(QObject *watched, QEvent *event)
 
 void TerminalColor::refreshDesktopColors()
 {
-    if (!m_profileBackground.isValid()) {
+    if (!m_chengyuScheme || !m_profileBackground.isValid()) {
         return;
     }
     const auto colors = qApp->property("_chengyuTerminalColors").toMap();

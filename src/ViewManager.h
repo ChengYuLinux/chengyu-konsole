@@ -483,6 +483,7 @@ private Q_SLOTS:
     void toggleLineNumbers();
 
 private:
+    bool eventFilter(QObject *watched, QEvent *event) override;
     Q_DISABLE_COPY(ViewManager)
 
     TerminalDisplay *findTerminalDisplay(int viewId);

@@ -11,6 +11,7 @@
 
 // Qt
 #include <QColor>
+#include <QStringView>
 #include <QWidget>
 
 // Konsole
@@ -29,6 +30,8 @@ class KONSOLEPRIVATE_EXPORT TerminalColor : public QObject
 public:
     explicit TerminalColor(QObject *parent);
     bool eventFilter(QObject *watched, QEvent *event) override;
+    static bool isChengyuScheme(QStringView scheme);
+    bool usesChengyuScheme() const;
 
     void applyProfile(const Profile::Ptr &profile, const std::shared_ptr<const ColorScheme> &colorScheme, uint sessionId);
 
@@ -70,6 +73,7 @@ private Q_SLOTS:
 
 private:
     void refreshDesktopColors();
+    bool m_chengyuScheme = false;
     QColor m_profileForeground;
     QColor m_profileBackground;
     qreal m_profileOpacity = 1;

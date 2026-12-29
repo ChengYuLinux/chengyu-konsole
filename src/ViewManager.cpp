@@ -11,10 +11,13 @@
 #include "konsoledebug.h"
 
 // Qt
+#include <QApplication>
+#include <QDynamicPropertyChangeEvent>
 #include <QFile>
 #include <QFileDialog>
 #include <QStringList>
 #include <QTabBar>
+#include <QVariantMap>
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -48,6 +51,7 @@
 #include "session/SessionController.h"
 #include "session/SessionManager.h"
 
+#include "terminalDisplay/TerminalColor.h"
 #include "terminalDisplay/TerminalDisplay.h"
 #include "widgets/ViewContainer.h"
 #include "widgets/ViewSplitter.h"
@@ -86,6 +90,9 @@ ViewManager::ViewManager(QObject *parent, KActionCollection *collection)
     // listen for profile changes
     connect(ProfileManager::instance(), &Konsole::ProfileManager::profileChanged, this, &Konsole::ViewManager::profileChanged);
     connect(SessionManager::instance(), &Konsole::SessionManager::sessionUpdated, this, &Konsole::ViewManager::updateViewsForSession);
+    if (qEnvironmentVariableIntValue("CHENGYU_SESSION") == 1) {
+        qApp->installEventFilter(this);
+    }
 
     _managerId = ++lastManagerId;
 
@@ -97,6 +104,25 @@ ViewManager::ViewManager(QObject *parent, KActionCollection *collection)
 }
 
 ViewManager::~ViewManager() = default;
+
+bool ViewManager::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == qApp && event->type() == QEvent::DynamicPropertyChange
+        && static_cast<QDynamicPropertyChangeEvent *>(event)->propertyName() == "_chengyuTerminalTheme") {
+        const auto *active = activeViewController();
+        for (auto it = _sessionMap.cbegin(); it != _sessionMap.cend(); ++it) {
+            const auto profile = SessionManager::instance()->sessionProfile(it.value());
+            if (TerminalColor::isChengyuScheme(profile->colorScheme())) {
+                it.key()->applyColorScheme(profile);
+                it.value()->setDarkBackground(it.key()->colorScheme()->hasDarkBackground());
+                if (active && active->view() == it.key()) {
+                    Q_EMIT blurSettingChanged(profileHasBlurEnabled(profile));
+                }
+            }
+        }
+    }
+    return QObject::eventFilter(watched, event);
+}
 
 int ViewManager::managerId() const
 {
@@ -1178,11 +1204,26 @@ TerminalDisplay *ViewManager::createTerminalDisplay()
     return display;
 }
 
+static QVariantMap chengyuThemeForProfile(const Profile::Ptr &profile)
+{
+    if (qEnvironmentVariableIntValue("CHENGYU_SESSION") == 1 && TerminalColor::isChengyuScheme(profile->colorScheme())) {
+        return qApp->property("_chengyuTerminalTheme").toMap();
+    }
+    return {};
+}
+
 std::shared_ptr<const ColorScheme> ViewManager::colorSchemeForProfile(const Profile::Ptr &profile)
 {
-    std::shared_ptr<const ColorScheme> colorScheme = ColorSchemeManager::instance()->findColorScheme(profile->colorScheme());
+    auto *manager = ColorSchemeManager::instance();
+    const auto scheme = chengyuThemeForProfile(profile).value(QStringLiteral("scheme")).toString();
+    if (!scheme.isEmpty()) {
+        if (auto colorScheme = manager->findColorScheme(scheme)) {
+            return colorScheme;
+        }
+    }
+    std::shared_ptr<const ColorScheme> colorScheme = manager->findColorScheme(profile->colorScheme());
     if (colorScheme == nullptr) {
-        colorScheme = ColorSchemeManager::instance()->defaultColorScheme();
+        colorScheme = manager->defaultColorScheme();
     }
     Q_ASSERT(colorScheme);
 
@@ -1191,7 +1232,7 @@ std::shared_ptr<const ColorScheme> ViewManager::colorSchemeForProfile(const Prof
 
 bool ViewManager::profileHasBlurEnabled(const Profile::Ptr &profile)
 {
-    return colorSchemeForProfile(profile)->blur();
+    return chengyuThemeForProfile(profile).value(QStringLiteral("blur"), true).toBool() && colorSchemeForProfile(profile)->blur();
 }
 
 void ViewManager::applyProfileToView(TerminalDisplay *view, const Profile::Ptr &profile)
@@ -1199,7 +1240,9 @@ void ViewManager::applyProfileToView(TerminalDisplay *view, const Profile::Ptr &
     Q_ASSERT(profile);
     view->applyProfile(profile);
     Q_EMIT updateWindowIcon();
-    Q_EMIT blurSettingChanged(view->colorScheme()->blur());
+    if (!_pluggedController || _pluggedController->view() == view) {
+        Q_EMIT blurSettingChanged(profileHasBlurEnabled(profile));
+    }
 }
 
 void ViewManager::updateViewsForSession(Session *session)
